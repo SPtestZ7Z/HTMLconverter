@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Unit Converter</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      background: #1a1a2e;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .card {
+      background: #16213e;
+      border-radius: 16px;
+      padding: 36px 40px;
+      width: 420px;
+      box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+      color: #e0e0e0;
+    }
+    h1 {
+      text-align: center;
+      font-size: 1.6rem;
+      font-weight: 600;
+      color: #a78bfa;
+      margin-bottom: 28px;
+    }
+    .radio-group { display: flex; flex-direction: column; gap: 10px; margin-bottom: 28px; }
+    .radio-label {
+      display: flex; align-items: center; gap: 10px;
+      padding: 10px 14px; border-radius: 8px; cursor: pointer;
+      border: 2px solid transparent; transition: all 0.2s; user-select: none;
+    }
+    .radio-label:hover { background: #0f3460; }
+    .radio-label input[type="radio"] { accent-color: #a78bfa; width: 18px; height: 18px; cursor: pointer; }
+    .radio-label.selected { background: #0f3460; border-color: #a78bfa; }
+    .radio-label .label-text strong { color: #a78bfa; }
+    .direction-row {
+      display: flex; align-items: center; justify-content: center;
+      gap: 12px; margin-bottom: 22px;
+    }
+    .dir-btn {
+      background: #0f3460; border: 2px solid #a78bfa; border-radius: 8px;
+      color: #e0e0e0; padding: 6px 14px; font-size: 0.85rem; cursor: pointer;
+    }
+    .dir-btn:hover { background: #1a4a8a; }
+    #direction-label { font-size: 1rem; color: #a78bfa; font-weight: 600; min-width: 200px; text-align: center; }
+    .input-row { display: flex; gap: 10px; margin-bottom: 22px; }
+    #value-input {
+      flex: 1; padding: 12px 16px; border-radius: 8px;
+      border: 2px solid #0f3460; background: #0a0a1a;
+      color: #e0e0e0; font-size: 1.1rem; outline: none;
+    }
+    #value-input:focus { border-color: #a78bfa; }
+    #convert-btn {
+      padding: 12px 22px; background: #a78bfa; border: none;
+      border-radius: 8px; color: #1a1a2e; font-size: 1rem;
+      font-weight: 700; cursor: pointer;
+    }
+    #convert-btn:hover { background: #c4b5fd; }
+    #convert-btn:active { transform: scale(0.97); }
+    #result {
+      text-align: center; min-height: 58px; background: #0a0a1a;
+      border-radius: 10px; padding: 14px; font-size: 1.4rem;
+      font-weight: 600; color: #34d399;
+      display: flex; align-items: center; justify-content: center;
+    }
+    #result.empty { color: #555; font-size: 0.95rem; font-weight: 400; }
+    #result.error { color: #f87171; font-size: 1rem; font-weight: 500; }
+  </style>
+</head>
+<body>
+<div class="card">
+  <h1>Unit Converter</h1>
+  <div class="radio-group">
+    <label class="radio-label selected">
+      <input type="radio" name="conv" value="temp" checked>
+      <span class="label-text">Temperature &mdash; <strong>&deg;F / &deg;C</strong></span>
+    </label>
+    <label class="radio-label">
+      <input type="radio" name="conv" value="dist">
+      <span class="label-text">Distance &mdash; <strong>miles / km</strong></span>
+    </label>
+    <label class="radio-label">
+      <input type="radio" name="conv" value="mass">
+      <span class="label-text">Mass &mdash; <strong>kg / lbs</strong></span>
+    </label>
+  </div>
+  <div class="direction-row">
+    <button class="dir-btn" id="swap-btn">&#8646; Swap</button>
+    <span id="direction-label">&deg;F &rarr; &deg;C</span>
+  </div>
+  <div class="input-row">
+    <input type="number" id="value-input" placeholder="Enter value&hellip;" step="any">
+    <button id="convert-btn">Convert</button>
+  </div>
+  <div id="result" class="empty">Result will appear here</div>
+</div>
+<script>
+  const configs = {
+    temp: { directions: [
+      { label: 'F_C', from: '\u00b0F', to: '\u00b0C', fn: v => (v-32)*5/9 },
+      { label: 'C_F', from: '\u00b0C', to: '\u00b0F', fn: v => v*9/5+32 }
+    ]},
+    dist: { directions: [
+      { label: 'mi_km', from: 'miles', to: 'km',    fn: v => v*1.60934 },
+      { label: 'km_mi', from: 'km',    to: 'miles', fn: v => v/1.60934 }
+    ]},
+    mass: { directions: [
+      { label: 'kg_lb', from: 'kg',  to: 'lbs', fn: v => v*2.20462 },
+      { label: 'lb_kg', from: 'lbs', to: 'kg',  fn: v => v/2.20462 }
+    ]}
+  };
+  let currentType = 'temp', dirIndex = 0;
+  const dirLabel = document.getElementById('direction-label');
+  const resultEl = document.getElementById('result');
+  const valueInput = document.getElementById('value-input');
+  function getDir() { return configs[currentType].directions[dirIndex]; }
+  function updateLabel() {
+    const d = getDir();
+    dirLabel.textContent = d.from + ' \u2192 ' + d.to;
+  }
+  function resetResult() {
+    resultEl.textContent = 'Result will appear here';
+    resultEl.className = 'empty';
+  }
+  document.querySelectorAll('input[name="conv"]').forEach(radio => {
+    radio.addEventListener('change', () => {
+      currentType = radio.value; dirIndex = 0;
+      document.querySelectorAll('.radio-label').forEach(l => l.classList.remove('selected'));
+      radio.closest('.radio-label').classList.add('selected');
+      updateLabel(); resetResult(); valueInput.value = '';
+    });
+  });
+  document.getElementById('swap-btn').addEventListener('click', () => {
+    dirIndex = dirIndex === 0 ? 1 : 0;
+    updateLabel(); resetResult(); valueInput.value = '';
+  });
+  function doConvert() {
+    const raw = valueInput.value.trim();
+    if (raw === '') { resultEl.textContent = 'Please enter a value.'; resultEl.className = 'error'; return; }
+    const num = parseFloat(raw);
+    if (isNaN(num)) { resultEl.textContent = 'Invalid number.'; resultEl.className = 'error'; return; }
+    const dir = getDir();
+    const out = parseFloat(dir.fn(num).toFixed(4));
+    resultEl.textContent = num + ' ' + dir.from + ' = ' + out + ' ' + dir.to;
+    resultEl.className = '';
+  }
+  document.getElementById('convert-btn').addEventListener('click', doConvert);
+  valueInput.addEventListener('keydown', e => { if (e.key === 'Enter') doConvert(); });
+  updateLabel();
+</script>
+</body>
+</html>
